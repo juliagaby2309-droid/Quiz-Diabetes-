@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Interativo App-like: Diabetes Mellitus</title>
+<style>
+body {
+    font-family: 'Arial', sans-serif;
+    background: linear-gradient(120deg, #a6c0fe, #f68084);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+}
+.quiz-container {
+    background: #fff;
+    border-radius: 15px;
+    width: 520px;
+    padding: 30px;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+    text-align: center;
+    position: relative;
+}
+h2 { color: #333; margin-bottom: 10px; }
+.question { font-weight: bold; margin: 20px 0; min-height: 60px; transition: 0.3s; }
+.options button {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+.options button:hover { opacity: 0.8; }
+.correct { background-color: #4CAF50; color: white; }
+.incorrect { background-color: #f44336; color: white; }
+.feedback { margin-top: 10px; font-weight: bold; min-height: 28px; transition: 0.3s; }
+.score { margin-top: 15px; font-weight: bold; }
+.next-btn { margin-top: 20px; padding: 12px 25px; font-size: 16px; background-color: #2196F3; color: white; border: none; border-radius: 8px; cursor: pointer; display: none; }
+.history { text-align: left; margin-top: 15px; font-size: 14px; max-height: 100px; overflow-y: auto; }
+.progress-bar { width: 100%; background: #e0e0e0; border-radius: 8px; overflow: hidden; height: 15px; margin-top: 10px; }
+.progress { height: 100%; width: 0%; background: #76c7c0; transition: 0.3s; }
+.timer { font-weight: bold; margin-top: 10px; color: #333; }
+</style>
+</head>
+<body>
+<div class="quiz-container">
+    <h2>Quiz App: Diabetes Mellitus</h2>
+    <div class="progress-bar"><div class="progress"></div></div>
+    <div class="timer">Tempo: 15s</div>
+    <div class="question"></div>
+    <div class="options"></div>
+    <div class="feedback"></div>
+    <button class="next-btn">Próxima</button>
+    <div class="score">Pontuação: 0</div>
+    <div class="history"><strong>Histórico:</strong><br></div>
+</div>
+
+<script>
+const quizData = [
+    {question:"Qual é a causa principal do Diabetes Mellitus Tipo 1?", options:["Resistência à insulina","Doença autoimune","Alterações hormonais da gestação","Uso de medicamentos"], answer:"Doença autoimune", type:"Tipo 1", explanation:"O DM1 é causado pela destruição autoimune das células beta do pâncreas."},
+    {question:"Qual tipo de diabetes aparece geralmente em adultos e está associado à obesidade?", options:["Tipo 1","Tipo 2","Gestacional","Neonatal"], answer:"Tipo 2", type:"Tipo 2", explanation:"O DM2 envolve resistência à insulina e diminuição da produção de insulina, geralmente em adultos."},
+    {question:"Qual diabetes surge durante a gravidez?", options:["Tipo 1","Tipo 2","Gestacional","MODY"], answer:"Gestacional", type:"Gestacional", explanation:"O DMG ocorre devido a alterações hormonais da gestação que causam resistência à insulina."},
+    {question:"Qual é a melhor forma de prevenir o diabetes?", options:["Exercício físico e alimentação saudável","Tomar açúcar regularmente","Evitar água","Tomar insulina preventivamente"], answer:"Exercício físico e alimentação saudável", type:"Prevenção", explanation:"Atividade física regular e dieta equilibrada ajudam a prevenir o diabetes e outras doenças crônicas."},
+    {question:"Qual é uma complicação comum do diabetes não controlado?", options:["Retinopatia","Alergia ao pó","Hipotireoidismo","Anemia ferropriva"], answer:"Retinopatia", type:"Complicação", explanation:"A hiperglicemia prolongada pode causar lesões na retina, levando à retinopatia diabética."},
+    {question:"Sintoma típico do DM1?", options:["Formigamento nos pés","Poliúria e sede intensa","Visão embaçada","Infecções frequentes"], answer:"Poliúria e sede intensa", type:"Tipo 1", explanation:"O DM1 apresenta sintomas agudos como poliúria, polidipsia e perda de peso."},
+    {question:"Qual medicamento é comum no tratamento do DM2?", options:["Insulina sempre","Metformina","Corticoide","Penicilina"], answer:"Metformina", type:"Tipo 2", explanation:"Metformina ajuda a reduzir a glicemia em pacientes com DM2, associado a mudanças de estilo de vida."},
+    {question:"O que caracteriza o pré-diabetes?", options:["Hipoglicemia constante","Glicose levemente elevada","Necrose do pâncreas","Ausência total de insulina"], answer:"Glicose levemente elevada", type:"Prevenção", explanation:"Pré-diabetes indica níveis de glicose acima do normal, mas não suficiente para DM1 ou DM2."}
+];
+
+let currentQuestion = 0;
+let score = 0;
+let history = {};
+let timerInterval;
+let timeLeft = 15;
+
+const questionEl = document.querySelector(".question");
+const optionsEl = document.querySelector(".options");
+const feedbackEl = document.querySelector(".feedback");
+const nextBtn = document.querySelector(".next-btn");
+const scoreEl = document.querySelector(".score");
+const historyEl = document.querySelector(".history");
+const progressEl = document.querySelector(".progress");
+const timerEl = document.querySelector(".timer");
+
+function startTimer() {
+    timeLeft = 15;
+    timerEl.textContent = `Tempo: ${timeLeft}s`;
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        timeLeft--;
+        timerEl.textContent = `Tempo: ${timeLeft}s`;
+        if(timeLeft <= 0) {
+            clearInterval(timerInterval);
+            feedbackEl.textContent = `Tempo esgotado! Resposta correta: ${quizData[currentQuestion].answer}`;
+            disableOptions();
+            nextBtn.style.display = "block";
+        }
+    },1000);
+}
+
+function disableOptions() {
+    const buttons = optionsEl.querySelectorAll("button");
+    buttons.forEach(btn => btn.disabled = true);
+}
+
+function loadQuestion() {
+    feedbackEl.textContent = "";
+    nextBtn.style.display = "none";
+    const q = quizData[currentQuestion];
+    questionEl.textContent = q.question;
+    optionsEl.innerHTML = "";
+    q.options.forEach(option => {
+        const btn = document.createElement("button");
+        btn.textContent = option;
+        btn.onclick = () => selectAnswer(option, q);
+        optionsEl.appendChild(btn);
+    });
+    startTimer();
+    updateProgress();
+}
+
+function selectAnswer(selected, q) {
+    clearInterval(timerInterval);
+    const buttons = optionsEl.querySelectorAll("button");
+    buttons.forEach(btn => btn.disabled = true);
+    if(selected === q.answer) {
+        feedbackEl.textContent = "Correto! " + q.explanation;
+        buttons.forEach(btn => { if(btn.textContent===selected) btn.classList.add("correct"); });
+        score++;
+        if(!history[q.type]) history[q.type]=0;
+        history[q.type]++;
+    } else {
+        feedbackEl.textContent = "Errado! " + q.explanation;
+        buttons.forEach(btn => {
+            if(btn.textContent===selected) btn.classList.add("incorrect");
+            if(btn.textContent===q.answer) btn.classList.add("correct");
+        });
+        if(!history[q.type]) history[q.type]=0;
+    }
+    scoreEl.textContent = "Pontuação: " + score;
+    updateHistory();
+    nextBtn.style.display = "block";
+}
+
+function updateHistory() {
+    let histText = "<strong>Histórico:</strong><br>";
+    for(let type in history) { histText += `${type}: ${history[type]} acertos<br>`; }
+    historyEl.innerHTML = histText;
+}
+
+function updateProgress() {
+    const progressPercent = ((currentQuestion)/quizData.length)*100;
+    progressEl.style.width = progressPercent + "%";
+}
+
+nextBtn.onclick = () => {
+    currentQuestion++;
+    if(currentQuestion < quizData.length) {
+        loadQuestion();
+    } else {
+        questionEl.textContent = "Fim do Quiz!";
+        optionsEl.innerHTML = "";
+        feedbackEl.textContent = `Você acertou ${score} de ${quizData.length} perguntas.`;
+        nextBtn.style.display = "none";
+        progressEl.style.width = "100%";
+        timerEl.textContent = "";
+    }
+};
+
+loadQuestion();
+</script>
+</body>
